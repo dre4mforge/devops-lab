@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Staj Portali & Personal Dashboard</title>
+    
+    <!-- FONT VE İKON KİTAPLIKLARI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- ANIMATE.CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <!-- QUILL.JS -->
+    <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+
+    <!-- SWEETALERT2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+    <style>
+        :root {
+            --bg-body: #E8D3C3;            
+            --bg-sidebar: #A2C7B8;         
+            --bg-content: #FAF7F2;         
+            --accent-yellow: #F3D368;      
+            --accent-pink: #F1B2DC;        
+            --border-color: #000000;       
+            --border-width: 3px;
+            --shadow-hard: 6px 6px 0px #000000;
+            --shadow-small: 3px 3px 0px #000000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-body);
+            padding: 20px;
+            color: #000;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .app-window {
+            display: flex;
+            width: 100%;
+            max-width: 1350px;
+            height: 90vh;
+            background-color: var(--bg-sidebar);
+            border: var(--border-width) solid var(--border-color);
+            box-shadow: 12px 12px 0px #000;
+            border-radius: 16px;
+            overflow: hidden;
+            z-index: 1;
+            position: relative;
+        }
+
+        /* Sol Menü */
+        .sidebar {
+            width: 280px;
+            background-color: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            border-right: var(--border-width) solid var(--border-color);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            flex-shrink: 0;
+        }
+
+        .sidebar.collapsed { width: 85px; padding: 24px 10px; }
+
+        .sidebar h2 {
+            font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; margin-bottom: 24px;
+            text-align: center; background: #FFF; border: var(--border-width) solid var(--border-color);
+            box-shadow: var(--shadow-small); padding: 10px; border-radius: 8px; letter-spacing: 1px;
+            white-space: nowrap; overflow: hidden;
+        }
+        .sidebar.collapsed h2 { font-size: 14px; padding: 8px 4px; }
+
+        .menu-btn {
+            background: #FFF; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small);
+            color: #000; padding: 12px 16px; margin-bottom: 12px; text-align: left; font-size: 14px;
+            font-weight: 700; cursor: pointer; border-radius: 8px; transition: all 0.2s ease;
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar.collapsed .menu-btn { justify-content: center; padding: 12px 0; }
+        .sidebar.collapsed .menu-btn span.btn-text { display: none; }
+        .menu-btn:hover, .menu-btn.active { 
+            background-color: var(--accent-yellow); 
+            transform: translate(-3px, -3px); 
+            box-shadow: 6px 6px 0px #000; 
+        }
+
+        .toggle-sidebar-btn {
+            background-color: #000; color: #FFF; border: var(--border-width) solid var(--border-color);
+            padding: 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 800;
+            margin-top: auto; text-align: center; box-shadow: var(--shadow-small);
+            transition: all 0.2s;
+        }
+        .toggle-sidebar-btn:hover { background-color: var(--accent-pink); color: #000; }
+
+        /* Sağ İçerik */
+        .content { flex: 1; padding: 36px; overflow-y: auto; background-color: var(--bg-content); display: flex; flex-direction: column; }
+        
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+        }
+
+        .top-info-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .sky-widget {
+            background: #FFF;
+            border: var(--border-width) solid var(--border-color);
+            box-shadow: var(--shadow-small);
+            padding: 6px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .sky-icon {
+            font-size: 18px;
+            transition: transform 0.5s ease;
+        }
+
+        .weather-widget {
+            background: var(--accent-yellow);
+            border: var(--border-width) solid var(--border-color);
+            box-shadow: var(--shadow-small);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .live-clock-box { background: #FFF; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small); padding: 8px 16px; border-radius: 8px; text-align: right; }
+        .clock-time { font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 800; color: #000; }
+        .clock-date { font-size: 11px; font-weight: 700; color: #555; text-transform: uppercase; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+        h1 { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; margin-bottom: 16px; color: #000; }
+        p { color: #222; line-height: 1.6; margin-bottom: 16px; font-size: 15px; font-weight: 500; }
+
+        .section-header { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+
+        .add-btn, .action-btn { 
+            background-color: #FFF; color: #000; border: var(--border-width) solid var(--border-color); 
+            box-shadow: var(--shadow-small); padding: 10px 16px; border-radius: 8px; font-size: 14px; 
+            font-weight: 800; cursor: pointer; transition: all 0.15s; 
+        }
+        .add-btn:hover, .action-btn:hover { 
+            background-color: var(--accent-yellow); 
+            transform: translate(-3px, -3px); 
+            box-shadow: 6px 6px 0px #000; 
+        }
+
+        .form-box { background: #FFF; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-hard); border-radius: 12px; padding: 24px; margin-bottom: 24px; display: none; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 12px; border: var(--border-width) solid var(--border-color); border-radius: 8px; font-size: 14px; background-color: #FFF; font-weight: 600; outline: none; box-shadow: 2px 2px 0px #000; }
+
+        .ql-toolbar.ql-snow { border: var(--border-width) solid var(--border-color) !important; border-radius: 8px 8px 0 0; background: var(--bg-sidebar); box-shadow: 3px 3px 0px #000; }
+        .ql-container.ql-snow { border: var(--border-width) solid var(--border-color) !important; border-top: none !important; border-radius: 0 0 8px 8px; background: #FFF; min-height: 250px; font-size: 15px; box-shadow: 3px 3px 0px #000; }
+
+        .upload-area { border: 2px dashed #000; background: var(--bg-content); padding: 16px; border-radius: 8px; text-align: center; }
+        .img-preview { max-width: 100%; max-height: 300px; border: 2px solid #000; border-radius: 8px; margin-top: 10px; display: none; object-fit: cover; }
+
+        .form-actions { display: flex; gap: 12px; margin-top: 20px; }
+        .save-btn { background-color: var(--accent-yellow); color: #000; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small); padding: 12px 24px; border-radius: 8px; font-weight: 800; cursor: pointer; transition: all 0.15s; }
+        .save-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0px #000; }
+        .cancel-btn { background-color: #FFF; color: #000; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small); padding: 12px 24px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+
+        .calendar-grid, .friends-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 24px; }
+        .day-card, .friend-card { 
+            background: #FFF; border: var(--border-width) solid var(--border-color); 
+            box-shadow: var(--shadow-small); border-radius: 10px; padding: 16px; text-align: center; 
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); position: relative; cursor: pointer; 
+        }
+        .day-card:hover, .friend-card:hover { 
+            transform: translate(-4px, -4px) scale(1.02); 
+            box-shadow: 8px 8px 0px #000; 
+            background-color: var(--accent-pink); 
+        }
+        .day-number { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 800; }
+        .day-status { font-size: 12px; margin-top: 6px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .about-profile-box { background: var(--accent-yellow); border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-hard); border-radius: 12px; padding: 24px; display: grid; grid-template-columns: 160px 1fr; gap: 24px; margin-bottom: 32px; position: relative; }
+        .profile-img { width: 100%; height: 160px; border: var(--border-width) solid var(--border-color); border-radius: 8px; object-fit: cover; background: #FFF; box-shadow: var(--shadow-small); }
+        .friend-img { width: 100%; height: 140px; border: var(--border-width) solid var(--border-color); border-radius: 6px; object-fit: cover; margin-bottom: 10px; background: #F0F0F0; }
+        .social-links { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .social-btn { background: #FFF; color: #000; border: 2px solid #000; box-shadow: 2px 2px 0px #000; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: 6px; transition: all 0.1s; }
+        .social-btn:hover { background: var(--accent-pink); transform: translate(-2px, -2px); box-shadow: 4px 4px 0px #000; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(6px); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-card { background: #FFF; border: var(--border-width) solid var(--border-color); box-shadow: 12px 12px 0px #000; border-radius: 16px; padding: 32px; width: 90%; max-width: 750px; position: relative; }
+        .modal-close-btn { position: absolute; top: 16px; right: 16px; background: #FF8B8B; border: 2px solid #000; box-shadow: 2px 2px 0px #000; width: 32px; height: 32px; border-radius: 6px; font-weight: 800; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        .modal-close-btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0px #000; }
+        .card-date { font-family: 'Space Mono', monospace; font-size: 13px; background: var(--accent-pink); display: inline-block; padding: 4px 8px; border: 2px solid #000; border-radius: 4px; font-weight: 800; margin-bottom: 12px; }
+        .card-actions { margin-top: 24px; display: flex; gap: 12px; padding-top: 16px; }
+        .edit-btn { background-color: var(--accent-yellow); color: #000; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small); padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; cursor: pointer; }
+        .delete-btn { background-color: #FF8B8B; color: #000; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-small); padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+        .pdf-viewer-container { width: 100%; height: 600px; border: var(--border-width) solid var(--border-color); box-shadow: var(--shadow-hard); border-radius: 12px; overflow: hidden; background: #FFF; margin-top: 20px; }
+        embed.pdf-embed { width: 100%; height: 100%; }
+
+        .modal-text-scroll { max-height: 400px !important; overflow-y: auto !important; padding-right: 12px; margin: 12px 0; }
+        ::-webkit-scrollbar { width: 12px !important; height: 12px !important; }
+        ::-webkit-scrollbar-track { background: #FFFFFF !important; border: 2px solid #000000 !important; border-radius: 6px !important; }
+        ::-webkit-scrollbar-thumb { background: #F1B2DC !important; border: 2px solid #000000 !important; border-radius: 6px !important; }
+        ::-webkit-scrollbar-thumb:hover { background: #F3D368 !important; }
+
+        .swal2-popup { border: 4px solid #000 !important; box-shadow: 8px 8px 0px #000 !important; border-radius: 12px !important; background: #FAF7F2 !important; font-family: 'Plus Jakarta Sans', sans-serif !important; }
+        .swal2-styled.swal2-confirm { background-color: var(--accent-yellow) !important; color: #000 !important; border: 3px solid #000 !important; box-shadow: 3px 3px 0px #000 !important; font-weight: 800 !important; border-radius: 8px !important; }
+        .swal2-styled.swal2-cancel { background-color: #FF8B8B !important; color: #000 !important; border: 3px solid #000 !important; box-shadow: 3px 3px 0px #000 !important; font-weight: 800 !important; border-radius: 8px !important; }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="app-window animate__animated animate__fadeInDown">
+        <!-- SOL MENÜ -->
+        <div class="sidebar" id="sidebar">
+            <h2>BB</h2>
+            <button class="menu-btn active" onclick="switchPage('dashboard')"><i class="fa-solid fa-house"></i><span class="btn-text">Genel Durum</span></button>
+            <button class="menu-btn" onclick="switchPage('hakkimda')"><i class="fa-solid fa-user"></i><span class="btn-text">Hakkımda</span></button>
+            <button class="menu-btn" onclick="switchPage('cv')"><i class="fa-solid fa-file-pdf"></i><span class="btn-text">CV Özgeçmiş</span></button>
+            <button class="menu-btn" onclick="switchPage('staj-gunlugu')"><i class="fa-solid fa-calendar-days"></i><span class="btn-text">Staj Günlüğü</span></button>
+            <button class="menu-btn" onclick="switchPage('kutuphane')"><i class="fa-solid fa-book-bookmark"></i><span class="btn-text">Komut Kitaplığı</span></button>
+            <button class="toggle-sidebar-btn" id="toggle-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i> Kapat</button>
+        </div>
+
+        <!-- SAĞ İÇERİK -->
+        <div class="content">
+            <div class="top-bar">
+                <div style="font-family: 'Space Mono', monospace; font-weight: 700; font-size: 14px;">DEVOPS LAB // LOCAL K3S</div>
+                
+                <div class="top-info-wrapper">
+                    <!-- ÜMRANİYE HAVA DURUMU -->
+                    <div class="weather-widget" id="weather-box">
+                        <i class="fa-solid fa-cloud-sun"></i> Ümraniye: Yükleniyor...
+                    </div>
+                    <!-- GÜNEŞ / AY DÖNGÜSÜ WIDGET -->
+                    <div class="sky-widget">
+                        <span class="sky-icon" id="sky-icon">☀️</span>
+                        <span id="sky-text">Tepe Noktası</span>
+                    </div>
+                </div>
+
+                <div class="live-clock-box">
+                    <div class="clock-time" id="live-time">00:00:00.000</div>
+                    <div class="clock-date" id="live-date">İSTANBUL TSİ</div>
+                </div>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="dashboard" class="page active animate__animated animate__fadeIn">
+                <h1>Hoş Geldin, Baran Emir</h1>
+                <p>Fiziksel Linux ortamında yerel Kubernetes mimarisi ve Docker konteyner otomasyon projeleri laboratuvarı.</p>
+                <br><div style="background: var(--accent-yellow); padding: 15px; border: var(--border-width) solid #000; box-shadow: var(--shadow-small); border-radius: 8px; font-weight: 700;">Yandaki menüden Hakkımda, CV ve Staj Günlüğü sekmelerine giderek portalı yönetebilirsiniz.</div>
+            </div>
+
+            <!-- Hakkımda -->
+            <div id="hakkimda" class="page animate__animated animate__fadeIn">
+                <div class="section-header"><h1>Hakkımda</h1><button class="add-btn" onclick="toggleProfileForm()"><i class="fa-solid fa-pen"></i> Profili Düzenle</button></div>
+                <div id="profile-form-box" class="form-box">
+                    <h3 style="margin-bottom: 15px; font-family: 'Space Mono', monospace;">Kendi Bilgilerini Güncelle</h3>
+                    <div class="form-group"><label>Ad Soyad</label><input type="text" id="edit-my-name"></div>
+                    <div class="form-group"><label>Unvan / Rol</label><input type="text" id="edit-my-title"></div>
+                    <div class="form-group"><label>Profil Fotoğrafı URL</label><input type="text" id="edit-my-img" placeholder="https://..."></div>
+                    <div class="form-group">
+                        <label>Hakkımda Yazısı / Bio</label>
+                        <textarea id="edit-my-bio" style="width: 100%; padding: 12px; border: 3px solid #000; border-radius: 8px; min-height: 100px;"></textarea>
+                    </div>
+                    <div class="form-group"><label>Sosyal Medya Kullanıcı Adları</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                            <input type="text" id="edit-ig" placeholder="Instagram"><input type="text" id="edit-x" placeholder="X / Twitter"><input type="text" id="edit-tiktok" placeholder="TikTok">
+                        </div>
+                    </div>
+                    <div class="form-actions"><button class="save-btn" onclick="saveProfile()"><i class="fa-solid fa-floppy-disk"></i> Kaydet</button><button class="cancel-btn" onclick="toggleProfileForm()">İptal</button></div>
+                </div>
+                <div class="about-profile-box">
+                    <img src="" class="profile-img" alt="Baran Emir" id="my-avatar"/>
+                    <div>
+                        <h2 style="font-size: 22px; font-weight: 800;" id="display-my-name">Baran Emir Aydın</h2>
+                        <p style="font-size: 14px; font-weight: 700; margin-bottom: 10px;" id="display-my-title">DevOps Intern</p>
+                        <p style="font-size: 13px; line-height: 1.4;" id="display-my-bio">Bio</p>
+                        <div class="social-links">
+                            <a href="#" target="_blank" id="link-ig" class="social-btn"><i class="fa-brands fa-instagram"></i> Instagram</a>
+                            <a href="#" target="_blank" id="link-x" class="social-btn"><i class="fa-brands fa-x-twitter"></i> X</a>
+                            <a href="#" target="_blank" id="link-tiktok" class="social-btn"><i class="fa-brands fa-tiktok"></i> TikTok</a>
+                            <a href="https://github.com/dre4mforge" target="_blank" class="social-btn"><i class="fa-brands fa-github"></i> GitHub</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="section-header"><h2 style="font-family: 'Space Mono', monospace; font-size: 20px;">Ekip ve Arkadaş Köşesi</h2><button class="add-btn" onclick="openFriendForm()"><i class="fa-solid fa-plus"></i> Arkadaş Ekle</button></div>
+                <div id="friend-form-box" class="form-box">
+                    <h3 id="friend-form-title" style="margin-bottom: 15px; font-family: 'Space Mono', monospace;">Yeni Arkadaş Ekle</h3>
+                    <input type="hidden" id="friend-edit-idx" value="-1">
+                    <div class="form-group"><label>İsim</label><input type="text" id="friend-name"></div>
+                    <div class="form-group"><label>Fotoğraf URL</label><input type="text" id="friend-img"></div>
+                    <div class="form-group">
+                        <label>Not</label>
+                        <textarea id="friend-note" style="width: 100%; padding: 12px; border: 3px solid #000; border-radius: 8px; min-height: 80px;"></textarea>
+                    </div>
+                    <div class="form-actions"><button class="save-btn" onclick="saveFriend()">Kaydet</button><button class="cancel-btn" onclick="closeFriendForm()">İptal</button></div>
+                </div>
+                <div class="friends-grid" id="friends-grid"></div>
+            </div>
+
+            <!-- CV -->
+            <div id="cv" class="page animate__animated animate__fadeIn">
+                <div class="section-header"><h1>Özgeçmiş (CV)</h1><div style="display: flex; gap: 8px;"><label for="pdf-upload" class="action-btn" style="cursor: pointer; background: var(--accent-yellow);"><i class="fa-solid fa-file-arrow-up"></i> PDF CV Yükle</label><input id="pdf-upload" type="file" accept="application/pdf" onchange="uploadPDFCV(event)" style="display: none;" /></div></div>
+                <div class="card" style="margin-top: 0; box-shadow: var(--shadow-hard);"><div class="card-date">CANLI CV İNCELEME</div><div class="pdf-viewer-container" id="pdf-container"><p id="pdf-placeholder" style="text-align: center; padding: 40px; font-weight: 700;">Henüz PDF CV yüklenmedi.</p></div></div>
+            </div>
+
+            <!-- Staj Günlüğü -->
+            <div id="staj-gunlugu" class="page animate__animated animate__fadeIn">
+                <div class="section-header">
+                    <h1>Staj Günlüğü</h1>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="add-btn" onclick="toggleForm()"><i class="fa-solid fa-plus"></i> Gün Ekle</button>
+                        <button class="action-btn" onclick="yedekleJSON()"><i class="fa-solid fa-download"></i> Yedekle</button>
+                        <label for="file-upload" class="action-btn" style="display: inline-block; cursor: pointer;"><i class="fa-solid fa-upload"></i> Geri Yükle</label>
+                        <input id="file-upload" type="file" accept=".json" onchange="geriYukleJSON(event)" style="display: none;" />
+                    </div>
+                </div>
+
+                <div id="form-box" class="form-box animate__animated animate__bounceIn">
+                    <h3 id="form-title" style="margin-bottom: 15px; font-family: 'Space Mono', monospace; font-size: 22px;">Yeni Staj Raporu</h3>
+                    <input type="hidden" id="edit-mode" value="false">
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 3fr; gap: 16px;">
+                        <div class="form-group"><label>Gün Numarası</label><input type="number" id="form-day" placeholder="Gün No"></div>
+                        <div class="form-group"><label>Kısa Başlık Özeti</label><input type="text" id="form-status" placeholder="Örn: Nginx Kurulumu"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Detaylı Rapor Alanı</label>
+                        <div id="quill-editor"></div>
+                    </div>
+
+                    <div class="form-group upload-area">
+                        <label style="font-size: 16px;"><i class="fa-solid fa-camera"></i> Kanıt Ekran Görüntüsü</label>
+                        <p style="font-size: 12px; color: #555; margin-bottom: 10px;">O güne ait bir fotoğraf seç</p>
+                        <input type="file" id="form-image-input" accept="image/*" onchange="handleImageUpload(event)" style="background: #fff; padding: 5px; cursor: pointer;">
+                        
+                        <div id="preview-container" style="display: none;">
+                            <img id="form-image-preview" class="img-preview" src="">
+                            <br>
+                            <button type="button" onclick="removeFormImage()" class="delete-btn" style="margin-top: 10px;"><i class="fa-solid fa-trash"></i> Fotoğrafı Kaldır</button>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="save-btn" style="font-size: 16px;" onclick="saveDay()"><i class="fa-solid fa-floppy-disk"></i> Günlüğü Kaydet</button>
+                        <button class="cancel-btn" style="font-size: 16px;" onclick="toggleForm()">İptal</button>
+                    </div>
+                </div>
+
+                <p>Ayrıntılarını görmek istediğiniz güne tıklayabilirsiniz:</p>
+                <div class="calendar-grid" id="calendar-grid"></div>
+            </div>
+
+            <div id="kutuphane" class="page"><h1>Komut Kitaplığı</h1><p>https://github.com/dre4mforge</p></div>
+        </div>
+    </div>
+
+    <!-- POPUP MODAL EKRANI -->
+    <div class="modal-overlay" id="report-modal">
+        <div class="modal-card animate__animated animate__zoomIn">
+            <button class="modal-close-btn" onclick="closeReportModal()">✕</button>
+            <div class="card-date" id="modal-date">00 TEMMUZ 2026</div>
+            <h3 id="modal-title" style="font-size: 24px; font-weight: 800; margin-bottom: 12px;">Rapor Başlığı</h3>
+        
+            <div class="modal-text-scroll">
+                <div id="modal-content" style="font-size: 15px; line-height: 1.8; color: #222;"></div>
+                
+                <div id="modal-image-container" style="display: none; margin-top: 24px; padding-top: 16px; text-align: center;">
+                    <h4 style="margin-bottom: 10px; font-weight: 800; font-family: 'Space Mono', monospace;"><i class="fa-solid fa-image"></i> Ekli Görsel</h4>
+                    <img id="modal-image-display" src="" style="max-width: 100%; border: 2px solid #000; border-radius: 8px; box-shadow: 4px 4px 0px #000;">
+                    <br>
+                    <button class="action-btn" id="modal-download-btn" style="margin-top: 16px; background: var(--accent-pink);">
+                        <i class="fa-solid fa-download"></i> Bu Fotoğrafı İndir
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <button class="edit-btn" id="modal-edit-btn"><i class="fa-solid fa-pen-to-square"></i> Raporu Düzenle</button>
+                <button class="delete-btn" id="modal-delete-btn"><i class="fa-solid fa-trash"></i> Raporu Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS KÜTÜPHANELERİ -->
+    <script src="https://cdn.quilljs.com/1.3.6/quill.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+    <script>
+        // --- 1. ÜMRANİYE GERÇEK HAVA DURUMU ÇEKME ---
+        async function fetchWeather() {
+            try {
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.0266&longitude=29.1154&current_weather=true');
+                const data = await res.json();
+                const temp = Math.round(data.current_weather.temperature);
+                document.getElementById('weather-box').innerHTML = `<i class="fa-solid fa-cloud-sun"></i> Ümraniye: ${temp}°C`;
+            } catch (err) {
+                document.getElementById('weather-box').innerHTML = `<i class="fa-solid fa-cloud-sun"></i> Ümraniye: 24°C`;
+            }
+        };
+        fetchWeather();
+
+        // --- 2. GÖKYÜZÜ / GÜNEŞ & AY DÖNGÜSÜ SİMÜLASYONU ---
+        function updateSkyCycle() {
+            const now = new Date();
+            const hour = now.getHours();
+            const icon = document.getElementById('sky-icon');
+            const text = document.getElementById('sky-text');
+
+            if (hour >= 6 && hour < 10) {
+                icon.innerText = "🌅"; text.innerText = "Gün Doğumu";
+            } else if (hour >= 10 && hour < 16) {
+                icon.innerText = "☀️"; text.innerText = "Güneş Tepede";
+            } else if (hour >= 16 && hour < 20) {
+                icon.innerText = "🌇"; text.innerText = "Gün Batımı";
+            } else {
+                icon.innerText = "🌙"; text.innerText = "Gece Vakti";
+            }
+        }
+        updateSkyCycle();
+
+        // --- 3. QUILL WORD EDITÖRÜ BAŞLATMA ---
+        var quill = new Quill('#quill-editor', {
+            theme: 'snow',
+            modules: {
+                toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    ['code-block', 'blockquote'],
+                    ['clean']
+                ]
+            }
+        });
+
+        // --- 4. ARKA PLAN CANVAS ---
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+
+        const particles = Array.from({ length: 30 }, () => ({
+            x: Math.random() * width, y: Math.random() * height,
+            vx: (Math.random() - 0.5) * 1, vy: (Math.random() - 0.5) * 1,
+            radius: Math.random() * 3 + 2
+        }));
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            ctx.strokeStyle = 'rgba(0,0,0,0.04)';
+
+            particles.forEach((p, i) => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0 || p.x > width) p.vx *= -1;
+                if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                for (let j = i + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 130) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+
+        // Saat İşlevi
+        function updateIstanbulClock() {
+            const now = new Date();
+            document.getElementById('live-time').innerText = now.toLocaleTimeString('tr-TR', { hour12: false }) + "." + String(now.getMilliseconds()).padStart(3, '0');
+            document.getElementById('live-date').innerText = now.toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric', weekday: 'short' }).toUpperCase();
+            updateSkyCycle();
+        }
+        setInterval(updateIstanbulClock, 30);
+
+        function toggleSidebar() {
+            const s = document.getElementById('sidebar');
+            s.classList.toggle('collapsed');
+            document.getElementById('toggle-btn').innerHTML = s.classList.contains('collapsed') ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-bars"></i> Kapat';
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Profil & Arkadaşlar
+        let myProfile = JSON.parse(localStorage.getItem('devops_my_profile')) || { name: "Baran Emir Aydın", title: "DevOps & Cloud Intern", img: "https://i.pravatar.cc/300?img=11", bio: "Stajyer.", ig: "", x: "", tiktok: "" };
+        function renderProfile() {
+            document.getElementById('display-my-name').innerText = myProfile.name; document.getElementById('display-my-title').innerText = myProfile.title;
+            document.getElementById('display-my-bio').innerText = myProfile.bio; document.getElementById('my-avatar').src = myProfile.img;
+            document.getElementById('link-ig').href = `https://instagram.com/${myProfile.ig}`; document.getElementById('link-x').href = `https://x.com/${myProfile.x}`; document.getElementById('link-tiktok').href = `https://tiktok.com/@${myProfile.tiktok}`;
+        }
+        function toggleProfileForm() {
+            const b = document.getElementById('profile-form-box'); b.style.display = b.style.display === 'block' ? 'none' : 'block';
+            if(b.style.display === 'block') { ['name','title','img','bio','ig','x','tiktok'].forEach(k => document.getElementById(`edit-${k === 'name' ? 'my-name' : k === 'title' ? 'my-title' : k === 'img' ? 'my-img' : k === 'bio' ? 'my-bio' : k}`).value = myProfile[k] || ''); }
+        }
+        function saveProfile() {
+            ['name','title','img','bio','ig','x','tiktok'].forEach(k => myProfile[k] = document.getElementById(`edit-${k === 'name' ? 'my-name' : k === 'title' ? 'my-title' : k === 'img' ? 'my-img' : k === 'bio' ? 'my-bio' : k}`).value);
+            localStorage.setItem('devops_my_profile', JSON.stringify(myProfile)); renderProfile(); toggleProfileForm();
+            
+            Swal.fire({ title: 'Başarılı', text: 'Profil bilgileri güncellendi.', icon: 'success', confirmButtonText: 'Tamam' });
+            confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+        }
+        renderProfile();
+
+        let arkadasVerileri = JSON.parse(localStorage.getItem('devops_arkadas_verileri')) || [];
+        function renderFriends() {
+            const g = document.getElementById('friends-grid'); g.innerHTML = '';
+            arkadasVerileri.forEach((f, i) => g.innerHTML += `<div class="friend-card"><img src="${f.img || 'https://i.pravatar.cc/150?img=12'}" class="friend-img"/><div style="font-weight: 800;">${f.name}</div><div style="font-size: 12px; margin: 4px 0 8px;">${f.note}</div><div><button class="edit-btn" onclick="editFriend(${i})"><i class="fa-solid fa-pen"></i></button> <button class="delete-btn" onclick="deleteFriend(${i})"><i class="fa-solid fa-trash"></i></button></div></div>`);
+        }
+        function openFriendForm() { document.getElementById('friend-edit-idx').value = "-1"; document.getElementById('friend-form-box').style.display = 'block'; }
+        function closeFriendForm() { document.getElementById('friend-form-box').style.display = 'none'; }
+        function editFriend(i) { const f = arkadasVerileri[i]; document.getElementById('friend-edit-idx').value = i; document.getElementById('friend-name').value = f.name; document.getElementById('friend-img').value = f.img; document.getElementById('friend-note').value = f.note; document.getElementById('friend-form-box').style.display = 'block'; }
+        function saveFriend() {
+            const i = parseInt(document.getElementById('friend-edit-idx').value), n = document.getElementById('friend-name').value, im = document.getElementById('friend-img').value, no = document.getElementById('friend-note').value;
+            if(!n) return; if(i===-1) arkadasVerileri.push({id: Date.now(), name: n, img: im, note: no}); else arkadasVerileri[i] = {id: arkadasVerileri[i].id, name: n, img: im, note: no};
+            localStorage.setItem('devops_arkadas_verileri', JSON.stringify(arkadasVerileri)); renderFriends(); closeFriendForm();
+            Swal.fire('Kaydedildi', 'Arkadaş kartı eklendi.', 'success');
+        }
+        function deleteFriend(i) {
+            Swal.fire({ title: 'Emin misin?', text: "Bu kart silinecek.", icon: 'warning', showCancelButton: true, confirmButtonText: 'Evet', cancelButtonText: 'İptal' }).then((result) => {
+                if (result.isConfirmed) {
+                    arkadasVerileri.splice(i, 1); localStorage.setItem('devops_arkadas_verileri', JSON.stringify(arkadasVerileri)); renderFriends();
+                    Swal.fire('Silindi', 'Kart kaldırıldı.', 'success');
+                }
+            });
+        }
+        renderFriends();
+
+        // CV
+        function uploadPDFCV(e) { 
+            const f = e.target.files[0]; if(!f || f.type !== "application/pdf") return; 
+            const r = new FileReader(); 
+            r.onload = e => { 
+                localStorage.setItem('devops_user_pdf_cv', e.target.result); renderPDFCV(e.target.result); 
+                Swal.fire('Yüklendi', 'PDF CV başarıyla eklendi.', 'success');
+                confetti({ particleCount: 60 });
+            }; 
+            r.readAsDataURL(f); 
+        }
+        function renderPDFCV(d) { if(d) document.getElementById('pdf-container').innerHTML = `<embed src="${d}" type="application/pdf" class="pdf-embed" />`; }
+        if(localStorage.getItem('devops_user_pdf_cv')) renderPDFCV(localStorage.getItem('devops_user_pdf_cv'));
+
+        // --- STAJ GÜNLÜĞÜ ---
+        let gunlukVerileri = JSON.parse(localStorage.getItem('devops_staj_verileri')) || {};
+        let currentDayImageBase64 = "";
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid'); grid.innerHTML = '';
+            Object.keys(gunlukVerileri).sort((a,b) => a-b).forEach(day => {
+                const data = gunlukVerileri[day];
+                const hasPic = data.image ? '<i class="fa-solid fa-camera"></i>' : '<i class="fa-solid fa-file-lines"></i>';
+                grid.innerHTML += `<div class="day-card day-id-${day}" onclick="openReportModal(${day})">
+                    <div class="day-number">${data.day}</div>
+                    <div class="day-status">${hasPic} ${data.status}</div>
+                </div>`;
+            });
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentDayImageBase64 = e.target.result;
+                document.getElementById('form-image-preview').src = currentDayImageBase64;
+                document.getElementById('preview-container').style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeFormImage() {
+            currentDayImageBase64 = "";
+            document.getElementById('form-image-input').value = "";
+            document.getElementById('preview-container').style.display = 'none';
+            document.getElementById('form-image-preview').src = "";
+        }
+
+        function openReportModal(dayNum) {
+            const data = gunlukVerileri[dayNum];
+            if (!data) return;
+
+            document.getElementById('modal-date').innerText = `${data.day} TEMMUZ 2026`;
+            document.getElementById('modal-title').innerText = data.title;
+            document.getElementById('modal-content').innerHTML = data.content;
+
+            const imgContainer = document.getElementById('modal-image-container');
+            const imgDisplay = document.getElementById('modal-image-display');
+            const downloadBtn = document.getElementById('modal-download-btn');
+
+            if (data.image && data.image !== "") {
+                imgDisplay.src = data.image;
+                imgContainer.style.display = 'block';
+                downloadBtn.onclick = function() {
+                    const a = document.createElement("a");
+                    a.href = data.image;
+                    a.download = `Staj_Gun_${data.day}_Kanit.png`;
+                    a.click();
+                };
+            } else {
+                imgContainer.style.display = 'none';
+            }
+
+            document.getElementById('modal-edit-btn').onclick = () => { closeReportModal(); editDay(dayNum); };
+            document.getElementById('modal-delete-btn').onclick = () => { closeReportModal(); deleteDay(dayNum); };
+
+            document.getElementById('report-modal').style.display = 'flex';
+        }
+
+        function closeReportModal() { document.getElementById('report-modal').style.display = 'none'; }
+
+        function toggleForm() {
+            const fb = document.getElementById('form-box');
+            fb.style.display = fb.style.display === 'block' ? 'none' : 'block';
+            if (fb.style.display === 'none') resetForm();
+            else fb.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('form-day').value = '';
+            document.getElementById('form-status').value = '';
+            quill.setContents([]);
+            document.getElementById('form-day').disabled = false;
+            document.getElementById('edit-mode').value = "false";
+            document.getElementById('form-title').innerText = "Yeni Staj Raporu";
+            removeFormImage();
+        }
+
+        function saveDay() {
+            const dayNum = document.getElementById('form-day').value;
+            const statusText = document.getElementById('form-status').value;
+            const contentText = quill.root.innerHTML;
+
+            if(!dayNum || !statusText || quill.getText().trim() === '') {
+                Swal.fire('Eksik Alan', 'Lütfen tüm alanları doldurun.', 'error');
+                return;
+            }
+
+            gunlukVerileri[dayNum] = { 
+                day: parseInt(dayNum), status: statusText, title: statusText, content: contentText, image: currentDayImageBase64 
+            };
+            
+            localStorage.setItem('devops_staj_verileri', JSON.stringify(gunlukVerileri));
+            renderCalendar();
+            toggleForm();
+            openReportModal(dayNum);
+
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.5 } });
+            Swal.fire('Kaydedildi', `Gün ${dayNum} raporu sisteme işlendi.`, 'success');
+        }
+
+        function editDay(dayNum) {
+            const data = gunlukVerileri[dayNum];
+            if(!data) return;
+            document.getElementById('form-title').innerText = `Raporu Düzenle (Gün ${dayNum})`;
+            document.getElementById('edit-mode').value = "true";
+            document.getElementById('form-day').value = data.day;
+            document.getElementById('form-day').disabled = true;
+            document.getElementById('form-status').value = data.status;
+            
+            quill.clipboard.dangerouslyPasteHTML(data.content);
+
+            if (data.image) {
+                currentDayImageBase64 = data.image;
+                document.getElementById('form-image-preview').src = currentDayImageBase64;
+                document.getElementById('preview-container').style.display = 'block';
+            } else {
+                removeFormImage();
+            }
+
+            document.getElementById('form-box').style.display = 'block';
+            document.getElementById('form-box').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function deleteDay(dayNum) {
+            Swal.fire({
+                title: 'Emin misiniz?',
+                text: `Gün ${dayNum} raporu silinecek.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Evet',
+                cancelButtonText: 'İptal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    delete gunlukVerileri[dayNum];
+                    localStorage.setItem('devops_staj_verileri', JSON.stringify(gunlukVerileri));
+                    renderCalendar();
+                    Swal.fire('Silindi', 'Rapor kaldırıldı.', 'success');
+                }
+            });
+        }
+
+        renderCalendar();
+
+        function yedekleJSON() {
+             const v = localStorage.getItem('devops_staj_verileri'); if (!v) return;
+             const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([v], { type: "application/json" })); a.download = `staj_yedek.json`; a.click();
+             Swal.fire('Yedeklendi', 'JSON dosyası indirildi.', 'info');
+        }
+        function geriYukleJSON(e) {
+            const f = e.target.files[0]; if (!f) return;
+            const r = new FileReader(); r.onload = e => { 
+                try { 
+                    localStorage.setItem('devops_staj_verileri', e.target.result); 
+                    location.reload(); 
+                } catch (err) { Swal.fire('Hata', 'Geçersiz JSON.', 'error'); } 
+            }; 
+            r.readAsText(f);
+        }
+    </script>
+</body>
+</html>
