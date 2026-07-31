@@ -1,37 +1,40 @@
-# 🚀 [STAJ PORTALI]
+# 🚀 Local DevOps Internship Dashboard & Portal
 
-> **[Docker ve K3s üzerinde çalışan , Prometheus ve Grafana ile izlenen bir local altyapı]**  
+> 🎈 **Açıklama:** Bu proje tamamen **eğlence, öğrenme ve staj günlüklerimi düzenli tutma** amacıyla geliştirilmiştir! Staj defterimi Word dosyalarında tutmak yerine; *"Neden kendi yerel Kubernetes kümem üzerinde çalışan interaktif bir portal yapmıyorum ki?"* fikriyle ortaya çıkmıştır. 😄
 
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square)
-
----
-
-## 📌 Proje Hakkında (Overview)
-
-Bu proje  k3s , docker , CD/CI öğrenmek amacıyla geliştiriliş bir staj defteri projesidir
-### 🌟 Öne Çıkan Özellikler (Features)
-* ⚡ **[Özellik 1]:** Örn. Docker Compose ile hızlı ve izole konteyner ortamı.
-* 📊 **[Özellik 2]:** Örn. Prometheus ve Grafana entegrasyonu ile anlık metrik takibi.
-* 🛠️ **[Özellik 3]:** Örn. Otomatize edilmiş Bash yapılandırma script'leri.
+![Docker](https://img.shields.io/badge/Docker-Alpine-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-K3s-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-009639?style=flat-square&logo=nginx&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white)
 
 ---
 
+## 📌 Proje Amacı ve Hikayesi
 
-## 🧰 Kullanılan Teknolojiler (Tech Stack)
+Staj boyunca gün gün yapılan işleri, alınan notları ve komutları Word dosyası yerine yerel bir web portalında depolamak istedim. Portalı geliştirmekle kalmayıp, stajda öğrendiğim **konteynerleştirme, K8s orkestrasyonu ve izleme (monitoring)** pratiklerini doğrudan bu portal üzerinde uyguladım.
 
-* **Altyapı & Konteynerizasyon:** Docker, K3s, Bash
-* **Gözlemlenebilirlik (Monitoring):** Prometheus, Grafana
-* **Dil & Araçlar:** [Shell , HTML5 , JavaScript , C]
+
 
 ---
 
-## 🚀 Kurulum ve Çalıştırma (Getting Started)
+## 🛠️ Neler Kullandık? (Tech & Stack)
 
-Projeyi yerel ortamınızda ayağa kaldırmak için aşağıdaki adımları takip edebilirsiniz:
+### **Ön Yüz & Portal Özellikleri:**
+* **HTML5 / CSS3 (Neo-brutalism Tasarım):** Özel temalandırma, canlı İstanbul saati, Ümraniye anlık hava durumu widget'ı[cite: 2].
+* **JS Kitaplıkları:** Zengin metin editörü (Quill.js), bildirimler (SweetAlert2), dinamik arka plan canvas animasyonları[cite: 2].
+* **Veri Yönetimi:** Staj raporları için yerel JSON yedekleme / geri yükleme desteği ve PDF CV görüntüleyici[cite: 2].
 
-### Gereksinimler (Prerequisites)
-* Docker & Docker Compose
-* Git
+### **DevOps & Altyapı:**
+* **Containerization:** `nginx:alpine` tabanlı hafif Docker imajı (`staj-portal:v2`)[cite: 1, 5].
+* **Kubernetes (K3s):**
+  * `staj-portal-deployment` (2 Replicas, Liveness/Readiness Probes)[cite: 5]
+  * `staj-portal-service` (ClusterIP)[cite: 5]
+  * PersistentVolumeClaim (`staj-db-pvc`)[cite: 5]
+* **Ingress Routing:** `portal.local`, `grafana.local`, `prometheus.local` domain yönlendirmeleri[cite: 3].
+* **Gözlemlenebilirlik (Monitoring Stack):**
+  * Dedicated `monitoring` namespace yapılandırması[cite: 3, 4].
+  * Metrics izleme için `kube-state-metrics` deployment & ClusterRole[cite: 4].
+  * `prometheus-deployment` ve `grafana` entegrasyonu[cite: 4].
 
+---
